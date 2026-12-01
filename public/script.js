@@ -5694,56 +5694,26 @@ function _addOledToCloak() {
   // lrcEn is optional: English-language tracks have no translation, and a
   // Spanish one without a translation file simply shows the original with the
   // toggle hidden.
-  const SONGS = [
-    { title: "MENTIRAS",         artist: "Marvin Carbajal",            days: 7,
-      src: "/mentiras.mp3",         lrc: "/mentiras.lrc",         lrcEn: "/mentiras.en.lrc" },
-    { title: "Herida Abierta",   artist: "Ivan Cornejo",               days: 2,
-      src: "/herida-abierta.mp3",   lrc: "/herida-abierta.lrc",   lrcEn: "/herida-abierta.en.lrc" },
-    { title: "Me Prometí",       artist: "Ivan Cornejo",               days: 1,
-      src: "/me-prometi.mp3",       lrc: "/me-prometi.lrc",       lrcEn: "/me-prometi.en.lrc" },
-    { title: "Baby Please",      artist: "Ivan Cornejo",               days: 1,
-      src: "/baby-please.mp3",      lrc: "/baby-please.lrc",      lrcEn: "/baby-please.en.lrc" },
-    { title: "RUSSIAN ROULETTE (I ADORE U)", artist: "millkzy",        days: 1,
-      src: "/russian-roulette.mp3", lrc: "/russian-roulette.lrc" },
-    { title: "I Can't",          artist: "Radiohead",                  days: 1,
-      src: "/i-cant.mp3",           lrc: "/i-cant.lrc" },
-    { title: "Todo a Su Tiempo", artist: "Neton Vega",                 days: 1,
-      src: "/todo-a-su-tiempo.mp3", lrc: "/todo-a-su-tiempo.lrc", lrcEn: "/todo-a-su-tiempo.en.lrc" },
-    { title: "Intro",            artist: "Junior H",                   days: 1,
-      src: "/intro.mp3",            lrc: "/intro.lrc",            lrcEn: "/intro.en.lrc" },
-    { title: "ni pedo",          artist: "Peso Pluma & Tito Double P", days: 1,
-      src: "/ni-pedo.mp3",          lrc: "/ni-pedo.lrc",          lrcEn: "/ni-pedo.en.lrc" },
-    { title: "LUNA",             artist: "Peso Pluma & Junior H",      days: 1,
-      src: "/luna.mp3",             lrc: "/luna.lrc",             lrcEn: "/luna.en.lrc" },
-    { title: "Mil Problemas",    artist: "nsqk, Eslabon Armado",       days: 2,
-      src: "/mil-problemas.mp3",    lrc: "/mil-problemas.lrc",    lrcEn: "/mil-problemas.en.lrc" },
-  ];
+  //   { title: "My Song", artist: "Someone", days: 1,
+  //     src: "/my-song.mp3", lrc: "/my-song.lrc", lrcEn: "/my-song.en.lrc" },
+  // Empty for now: the song card shows SONG_PLACEHOLDER instead.
+  const SONGS = [];
 
   // Daily rotation, top to bottom, then repeating.
   //   q: true      → heading reads "Question of the Day", and shows the answer box
   //   quoted: true → rendered inside quotation marks
   //   ask: "..."   → optional sub-prompt beneath, also flips the heading
-  const QUOTES = [
-    { text: "Whatever happens tomorrow or for the rest of my life, I'm happy now because I love you." },
-    { text: "Being remembered isn't the same as being missed." },
-    { text: "You can't talk someone into staying." },
-    { text: "Just because it ended doesn't mean it wasn't real." },
-    { text: "What are you still hoping they'll say?", q: true },
-    { text: "It's over when you stop making excuses for them." },
-    { text: "Tell me every terrible thing you did, and let me love you anyway." },
-    { text: "Someone who loves you doesn't leave you guessing." },
-    { text: "Staying soft after being hurt is the hard part." },
-    { text: "Is it love you're holding on to, or just the time you already spent?", q: true },
-    { text: "Being patient with someone who isn't changing is just waiting." },
-    { text: "Being needed isn't the same as being loved." },
-    { text: "I shall do one thing in this life, love you and long for you, and keep wanting you till I die A..." },
-    { text: "You can't love someone into treating you right." },
-    { text: "What do you miss that they never actually gave you?", q: true },
-    { text: "Their silence was an answer. You just didn't like it." },
-    { text: "Time doesn't fix it, what you do with the time does." },
-    { text: "You shouldn't have to earn someone who says they love you." },
-    { text: "What did you want them to notice that they never did?", q: true },
-  ];
+  // Empty for now: the card shows QUOTE_PLACEHOLDER instead.
+  const QUOTES = [];
+
+  // What the two cards say while their list is empty, so the page never shows
+  // a blank card or a player with nothing to play.
+  // Both are followed by THINKING_DOTS, which animate.
+  const QUOTE_PLACEHOLDER = { text: "Thinking", thinking: true };
+  const SONG_PLACEHOLDER  = { title: "Thinking" };
+  const THINKING_DOTS = '<span class="crs-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>';
+  // Shown above Close while either card is on its placeholder.
+  const PLACEHOLDER_NOTE = "Check back soon.";
 
   const DAY = 86400000;
   const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -5753,6 +5723,7 @@ function _addOledToCloak() {
   const wrap = (n, len) => ((n % len) + len) % len;
 
   function songForToday(now) {
+    if (!SONGS.length) return null;
     const cycle = SONGS.reduce((n, s) => n + s.days, 0);
     let day = wrap(daysBetween(ROTATION_START, now), cycle);
     for (const s of SONGS) {
@@ -5763,6 +5734,7 @@ function _addOledToCloak() {
   }
 
   function quoteOfTheDay(now) {
+    if (!QUOTES.length) return QUOTE_PLACEHOLDER;
     // wrap() handles a negative day count, so a clock set before the anchor
     // still lands on a real entry rather than falling off the list.
     return QUOTES[wrap(daysBetween(ROTATION_START, now), QUOTES.length)];
@@ -5866,6 +5838,11 @@ function _addOledToCloak() {
     style.textContent = [
       "@keyframes _crRise { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }",
       "@media (prefers-reduced-motion: reduce) { .crs-in { animation:none !important; opacity:1 !important; transform:none !important; } }",
+      "@keyframes _crDot { 0%, 20% { opacity:.15; } 40% { opacity:1; } 100% { opacity:.15; } }",
+      ".crs-dots span { animation:_crDot 1.4s infinite both; }",
+      ".crs-dots span:nth-child(2) { animation-delay:.2s; }",
+      ".crs-dots span:nth-child(3) { animation-delay:.4s; }",
+      "@media (prefers-reduced-motion: reduce) { .crs-dots span { animation:none; opacity:1; } }",
       "#_cr_secret ::-webkit-scrollbar { width:4px; }",
       "#_cr_secret ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.13); border-radius:2px; }",
       ".crs-in { opacity:0; animation:_crRise 1.1s cubic-bezier(.2,.7,.3,1) forwards; }",
@@ -5902,7 +5879,7 @@ function _addOledToCloak() {
     // wrapped in quotation marks, since putting a question in quotes reads as
     // though it were being cited rather than asked.
     const isQuestion = !!(q.ask || q.q);
-    const shown = q.quoted ? '&ldquo;' + esc(q.text) + '&rdquo;' : esc(q.text);
+    const shown = q.quoted ? '&ldquo;' + esc(q.text) + '&rdquo;' : esc(q.text) + (q.thinking ? THINKING_DOTS : '');
     const quoteBlock =
       '<div class="crs-serif" style="margin-top:13px;font-size:21px;line-height:1.55;color:rgba(255,255,255,0.93);">' + shown + '</div>' +
       (q.ask ? '<div style="margin-top:11px;font-family:system-ui,sans-serif;font-size:13.5px;color:rgba(255,255,255,0.45);">' + esc(q.ask) + '</div>' : '');
@@ -5939,10 +5916,10 @@ function _addOledToCloak() {
             '<button id="_cr_lang" class="crs-btn" style="display:none;font-size:9.5px;font-weight:700;letter-spacing:1.2px;padding:3px 9px;flex-shrink:0;">HIDE ENGLISH</button>' +
           '</div>' +
 
-          '<div class="crs-serif" style="margin-top:13px;font-size:23px;color:#fff;font-weight:600;">' + esc(song.title) + '</div>' +
-          '<div style="font-family:system-ui,sans-serif;font-size:12.5px;color:rgba(255,255,255,0.4);margin-top:3px;">' + esc(song.artist) + '</div>' +
+          '<div class="crs-serif" style="margin-top:13px;font-size:23px;color:#fff;font-weight:600;">' + (song ? esc(song.title) : esc(SONG_PLACEHOLDER.title) + THINKING_DOTS) + '</div>' +
+          '<div style="font-family:system-ui,sans-serif;font-size:12.5px;color:rgba(255,255,255,0.4);margin-top:3px;">' + esc(song ? song.artist : "") + '</div>' +
 
-          '<div id="_cr_transport" style="margin-top:20px;">' +
+          '<div id="_cr_transport" style="margin-top:20px;' + (song ? '' : 'display:none;') + '">' +
             '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">' +
               '<span id="_cr_cur" style="font-family:system-ui,sans-serif;font-size:10.5px;color:rgba(255,255,255,0.32);min-width:32px;">0:00</span>' +
               '<input type="range" id="_cr_seek" min="0" max="1000" value="0" style="flex:1;">' +
@@ -5961,6 +5938,9 @@ function _addOledToCloak() {
         '</div>' +
 
         '<div class="crs-in" style="animation-delay:.85s;margin-top:32px;text-align:center;">' +
+          (!song || q.thinking
+            ? '<div style="margin-bottom:14px;font-family:system-ui,sans-serif;font-size:12.5px;color:rgba(255,255,255,0.4);">' + esc(PLACEHOLDER_NOTE) + '</div>'
+            : '') +
           '<button id="_cr_close" class="crs-btn" style="padding:10px 30px;font-size:12px;letter-spacing:1.2px;">Close</button>' +
         '</div>' +
       '</div>';
@@ -6217,6 +6197,7 @@ function _addOledToCloak() {
 
     // ── Load only today's song.
     (async () => {
+      if (!song) return;   // placeholder only: nothing to fetch or play
       const [es, en] = await Promise.all([fetchLrc(song.lrc), fetchLrc(song.lrcEn)]);
 
       // Matched by index when both files have the same number of lines, and
